@@ -241,7 +241,10 @@ pub fn page_info_to_dynamic(info: PageInfo) -> Dynamic {
 }
 
 /// Convert an Edge to Dynamic for GraphQL response
-pub fn edge_to_dynamic(edge: Edge(a), node_encoder: fn(a) -> Dynamic) -> Dynamic {
+pub fn edge_to_dynamic(
+  edge: Edge(a),
+  node_encoder: fn(a) -> Dynamic,
+) -> Dynamic {
   to_dynamic(
     dict.from_list([
       #("node", node_encoder(edge.node)),
@@ -387,7 +390,9 @@ pub type ConnectionArgs {
 ///   // Use conn_args.first, conn_args.after, etc.
 /// }
 /// ```
-pub fn parse_connection_args(args: dict.Dict(String, Dynamic)) -> ConnectionArgs {
+pub fn parse_connection_args(
+  args: dict.Dict(String, Dynamic),
+) -> ConnectionArgs {
   let first = case dict.get(args, "first") {
     Ok(v) ->
       case decode.run(v, decode.int) {
