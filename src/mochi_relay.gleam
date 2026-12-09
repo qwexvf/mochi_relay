@@ -21,7 +21,7 @@
 ////       returns: schema.named_type("UserConnection"),
 ////       decode: fn(args) { Ok(mochi_relay.parse_connection_args(args)) },
 ////       resolve: fn(conn_args, _ctx) {
-////         let limit = mochi_relay.get_limit(conn_args, 20)
+////         use limit <- result.try(mochi_relay.get_limit(conn_args, 20, 100))
 ////         let users = get_users(limit)
 ////         Ok(mochi_relay.from_list(users, fn(u) { u.id },
 ////           has_next: False, has_prev: False, total: option.None))
@@ -57,8 +57,12 @@ pub fn parse_connection_args(args: Dict(String, Dynamic)) -> ConnectionArgs {
   connections.parse_connection_args(args)
 }
 
-pub fn get_limit(args: ConnectionArgs, default: Int) -> Int {
-  connections.get_limit(args, default)
+pub fn get_limit(
+  args: ConnectionArgs,
+  default: Int,
+  max: Int,
+) -> Result(Int, String) {
+  connections.get_limit(args, default, max)
 }
 
 pub fn from_list(

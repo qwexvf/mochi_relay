@@ -565,7 +565,7 @@ pub fn get_limit_from_first_test() {
       before: None,
     )
 
-  let limit = connections.get_limit(conn_args, 20)
+  let assert Ok(limit) = connections.get_limit(conn_args, 20, 100)
 
   case limit == 10 {
     True -> Nil
@@ -582,7 +582,7 @@ pub fn get_limit_from_last_test() {
       before: None,
     )
 
-  let limit = connections.get_limit(conn_args, 20)
+  let assert Ok(limit) = connections.get_limit(conn_args, 20, 100)
 
   case limit == 5 {
     True -> Nil
@@ -599,10 +599,42 @@ pub fn get_limit_default_test() {
       before: None,
     )
 
-  let limit = connections.get_limit(conn_args, 20)
+  let assert Ok(limit) = connections.get_limit(conn_args, 20, 100)
 
   case limit == 20 {
     True -> Nil
     False -> panic as "limit should be 20 (default)"
   }
+}
+
+pub fn get_limit_caps_at_max_test() {
+  let conn_args =
+    connections.ConnectionArgs(
+      first: Some(1_000_000),
+      after: None,
+      last: None,
+      before: None,
+    )
+  let assert Ok(100) = connections.get_limit(conn_args, 20, 100)
+  Nil
+}
+
+pub fn get_limit_rejects_negative_test() {
+  let first =
+    connections.ConnectionArgs(
+      first: Some(-1),
+      after: None,
+      last: None,
+      before: None,
+    )
+  let last =
+    connections.ConnectionArgs(
+      first: None,
+      after: None,
+      last: Some(-5),
+      before: None,
+    )
+  let assert Error(_) = connections.get_limit(first, 20, 100)
+  let assert Error(_) = connections.get_limit(last, 20, 100)
+  Nil
 }

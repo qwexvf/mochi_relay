@@ -41,8 +41,10 @@
 import gleam/dict
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import mochi/schema.{type ArgumentDefinition, type ObjectType, Named, NonNull}
 
 // ============================================================================
@@ -432,14 +434,21 @@ pub fn parse_connection_args(
   ConnectionArgs(first: first, after: after, last: last, before: before)
 }
 
-/// Get the limit from connection args, using first or last with a default
-pub fn get_limit(args: ConnectionArgs, default: Int) -> Int {
-  case args.first {
-    Some(f) -> f
-    None ->
-      case args.last {
-        Some(l) -> l
-        None -> default
-      }
+/// Get the page size from connection args: `first`, else `last`, else
+/// `default`. The result is capped at `max`, because `first` comes from the
+/// client and is otherwise passed straight to a database query. A negative
+/// `first` or `last` is an error, as the Relay spec requires.
+pub fn get_limit(
+  args: ConnectionArgs,
+  default: Int,
+  max: Int,
+) -> Result(Int, String) {
+  let requested = case args.first, args.last {
+    Some(n), _ if n < 0 -> Error("first must not be negative")
+    _, Some(n) if n < 0 -> Error("last must not be negative")
+    Some(n), _ -> Ok(n)
+    None, Some(n) -> Ok(n)
+    None, None -> Ok(default)
   }
+  result.map(requested, fn(n) { int.min(n, max) })
 }
